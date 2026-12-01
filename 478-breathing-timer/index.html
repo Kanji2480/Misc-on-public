@@ -59,7 +59,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 </head>
 <body>
 <main class="app">
-  <div><h1>呼吸タイマー</h1><div class="sub" id="pattern">吸う 4秒 · 止める 7秒 · 吐く 8秒</div></div>
+  <div><h1>呼吸タイマー</h1><div class="sub" id="pattern">吐く 8秒 · 止める 7秒 · 吸う 4秒</div></div>
 
   <section class="card">
     <div id="bubble" class="bubble">にゃ〜<small>いっしょに呼吸しよう</small></div>
@@ -123,7 +123,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 
   <section class="timer-wrap">
     <div id="circle" class="circle">
-      <div><div id="phase" class="phase">準備</div><div id="seconds" class="seconds">4</div></div>
+      <div><div id="phase" class="phase">準備</div><div id="seconds" class="seconds">8</div></div>
     </div>
   </section>
 
@@ -136,11 +136,11 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 
   <section class="settings">
     <div class="durations">
-      <label for="inhaleSeconds">吸う（秒）<input id="inhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="4"></label>
-      <label for="holdSeconds">止める（秒）<input id="holdSeconds" type="number" min="0" max="60" step="1" inputmode="numeric" value="7"></label>
       <label for="exhaleSeconds">吐く（秒）<input id="exhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="8"></label>
+      <label for="holdSeconds">止める（秒）<input id="holdSeconds" type="number" min="0" max="60" step="1" inputmode="numeric" value="7"></label>
+      <label for="inhaleSeconds">吸う（秒）<input id="inhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="4"></label>
     </div>
-    <div class="presets"><button id="preset333" type="button">3-3-3</button><button id="preset478" type="button">4-7-8</button></div>
+    <div class="presets"><button id="preset333" type="button">3-3-3</button><button id="preset478" type="button">8-7-4（旧4-7-8）</button></div>
     <div class="setting-note">止めるを0秒にすると息止めなし。変更する場合はストップしてから設定してください。</div>
     <div class="row"><label for="cycles">セット数</label><select id="cycles"><option value="2">2回</option><option value="4" selected>4回</option><option value="6">6回</option><option value="8">8回</option><option value="Infinity">∞ ストップまで</option></select></div>
     <div class="row"><label for="sound">切り替え音</label><input id="sound" type="checkbox" checked></div>
@@ -154,9 +154,9 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 <script>
 (() => {
   const phases=[
-    {key:'inhale',label:'吸う',seconds:4},
+    {key:'exhale',label:'吐く',seconds:8},
     {key:'hold',label:'止める',seconds:7},
-    {key:'exhale',label:'吐く',seconds:8}
+    {key:'inhale',label:'吸う',seconds:4}
   ];
 
   const $=id=>document.getElementById(id);
@@ -172,17 +172,17 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     sparkles:$('sparkles'),wind:$('wind'),shadow:$('shadow')
   };
 
-  let timer=null,running=false,phaseIndex=0,remaining=4,completed=0,started=false,wakeLock=null;
+  let timer=null,running=false,phaseIndex=0,remaining=8,completed=0,started=false,wakeLock=null;
   let frameIndex=0,flipTimer=null;
 
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem('breath478prefs')||'{}')||{}}catch(e){}
-  const durationFields=[els.inhaleSeconds,els.holdSeconds,els.exhaleSeconds];
+  const durationFields=[els.exhaleSeconds,els.holdSeconds,els.inhaleSeconds];
   function durationValue(raw,i,fallback){
     if(raw===null||raw===undefined||String(raw).trim()==='')return fallback;
     const n=Number(raw);return Number.isFinite(n)?Math.max(i===1?0:1,Math.min(60,Math.round(n))):fallback;
   }
-  durationFields.forEach((el,i)=>{phases[i].seconds=durationValue(prefs.durations?.[i],i,phases[i].seconds);el.value=phases[i].seconds});
+  durationFields.forEach((el,i)=>{phases[i].seconds=durationValue(prefs.durations?.[2-i],i,phases[i].seconds);el.value=phases[i].seconds});
   remaining=phases[0].seconds;
   ['cycles','sound','vibrate','wake'].forEach(k=>{
     if(prefs[k]!==undefined){
@@ -193,7 +193,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   function savePrefs(){
     try{localStorage.setItem('breath478prefs',JSON.stringify({
       cycles:els.cycles.value,sound:els.sound.checked,vibrate:els.vibrate.checked,wake:els.wake.checked,
-      durations:phases.map(p=>p.seconds)
+      durations:[...phases].reverse().map(p=>p.seconds)
     }))}catch(e){}
   }
   function applyDurations(values){
@@ -203,7 +203,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   }
   durationFields.forEach(el=>el.addEventListener('change',()=>applyDurations(durationFields.map(field=>field.value))));
   els.preset333.addEventListener('click',()=>applyDurations([3,3,3]));
-  els.preset478.addEventListener('click',()=>applyDurations([4,7,8]));
+  els.preset478.addEventListener('click',()=>applyDurations([8,7,4]));
   [els.cycles,els.sound,els.vibrate,els.wake].forEach(el=>el.addEventListener('change',()=>{
     if(el===els.cycles&&!running)reset();
     savePrefs();updateUI();
@@ -325,7 +325,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
       }
     }while(phases[phaseIndex].seconds===0);
     remaining=phases[phaseIndex].seconds;
-    beep(phaseIndex===2?520:700,.12);buzz(90);updateUI();
+    beep(phases[phaseIndex].key==='exhale'?520:700,.12);buzz(90);updateUI();
   }
 
   function tick(){remaining--;if(remaining<=0)advance();else updateUI()}

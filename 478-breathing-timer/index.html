@@ -6,27 +6,29 @@
 <meta name="theme-color" content="#101827">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="呼吸タイマー">
-<title>呼吸タイマー</title>
+<meta name="apple-mobile-web-app-title" content="はりねずみ呼吸">
+<title>はりねずみの呼吸タイマー</title>
 <style>
 :root{--bg:#0f172a;--text:#f8fafc;--muted:#94a3b8;--blue:#60a5fa;--violet:#a78bfa;--green:#34d399;--gold:#fbbf24}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{
   font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  background:radial-gradient(circle at top,#1e3a8a 0,#0f172a 43%,#020617 100%);
+  background:radial-gradient(circle at top,#395342 0,#172a22 48%,#0c1813 100%);
   color:var(--text);display:flex;justify-content:center;
   padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));
   -webkit-tap-highlight-color:transparent
 }
 .app{width:min(100%,440px);display:flex;flex-direction:column;gap:14px;text-align:center}
+@media(min-width:760px) and (orientation:landscape){.app{width:min(100%,850px);display:grid;grid-template-columns:1fr 1fr;align-items:center}.app>div:first-child,.buttons,.settings,.hint{grid-column:1/-1}.app>.card{grid-row:2/4;grid-column:1}.timer-wrap{grid-row:2;grid-column:2}.progress{grid-row:3;grid-column:2}.settings{grid-template-columns:1fr 1fr}.settings .durations,.settings .presets,.settings .setting-note{grid-column:1/-1}}
 h1{font-size:clamp(24px,7vw,32px);margin:6px 0 0}.sub{font-size:13px;color:var(--muted)}
 .card,.settings{background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.18);border-radius:22px}
 .card{padding:12px 10px 16px;overflow:hidden}
 .bubble{display:inline-block;background:#fff;color:#1f2937;border-radius:999px;padding:8px 15px;font-size:18px;font-weight:850;box-shadow:0 7px 20px rgba(0,0,0,.18)}
 .bubble small{display:block;font-size:11px;font-weight:700;color:#64748b;margin-top:2px}
-.cat-stage{display:grid;place-items:center;min-height:190px}
-.cat-svg{width:min(75vw,240px);height:auto;filter:drop-shadow(0 9px 16px rgba(0,0,0,.2));overflow:visible}
+.animal-stage{width:100%;aspect-ratio:260/198;margin:12px auto 0;overflow:hidden;border-radius:17px;background:#493a2b}
+.animal-stage img{width:100%;height:100%;display:block;object-fit:cover;transform-origin:56% 68%;transform:scale(1.035)}
+@media(prefers-reduced-motion:reduce){.animal-stage img{transform:none!important}.circle{transition:none!important}}
 .timer-wrap{display:grid;place-items:center;margin-top:-2px}
 .circle{
   width:min(56vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
@@ -54,71 +56,16 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
 button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .setting-note{font-size:11px;color:var(--muted);text-align:center}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;padding:0 8px 4px}
-@media (max-height:760px){.cat-stage{min-height:150px}.cat-svg{width:min(60vw,190px)}.circle{width:min(45vw,180px)}.settings{padding:10px}.settings .row{min-height:36px}.hint{font-size:10px}}
+@media (max-height:760px){.animal-stage{width:min(100%,290px)}.circle{width:min(45vw,180px)}.settings{padding:10px}.settings .row{min-height:36px}.hint{font-size:10px}}
 </style>
 </head>
 <body>
 <main class="app">
-  <div><h1>呼吸タイマー</h1><div class="sub" id="pattern">吐く 8秒 · 止める 7秒 · 吸う 4秒</div></div>
+  <div><h1>はりねずみの呼吸タイマー</h1><div class="sub" id="pattern">吐く 8秒 · 止める 7秒 · 吸う 4秒</div></div>
 
   <section class="card">
-    <div id="bubble" class="bubble">にゃ〜<small>いっしょに呼吸しよう</small></div>
-    <div class="cat-stage">
-      <svg class="cat-svg" viewBox="0 0 260 220" aria-hidden="true">
-        <g id="sparkles" opacity=".16">
-          <path d="M42 54 l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#fde68a"/>
-          <path d="M210 46 l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#bfdbfe"/>
-          <circle cx="214" cy="89" r="4" fill="#f9a8d4"/>
-        </g>
-
-        <g id="wind" opacity="0">
-          <path d="M174 112 C194 108 208 110 223 104" stroke="#a7f3d0" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <path d="M178 126 C197 122 214 125 230 118" stroke="#6ee7b7" stroke-width="4" stroke-linecap="round" fill="none"/>
-        </g>
-
-        <ellipse id="shadow" cx="130" cy="192" rx="59" ry="11" fill="#020617" opacity=".28"/>
-
-        <path id="tailBack" d="M179 150 C213 145 218 113 197 98" stroke="#e8ad77" stroke-width="18" stroke-linecap="round" fill="none"/>
-        <path id="tailLine" d="M179 150 C213 145 218 113 197 98" stroke="#8b5e3c" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".45"/>
-
-        <g id="catBody">
-          <ellipse id="body" cx="130" cy="143" rx="52" ry="42" fill="#f4c89f"/>
-          <ellipse id="belly" cx="130" cy="150" rx="28" ry="22" fill="#fff4e6"/>
-          <ellipse id="pawL" cx="88" cy="137" rx="17" ry="11" fill="#efbc8b"/>
-          <ellipse id="pawR" cx="172" cy="137" rx="17" ry="11" fill="#efbc8b"/>
-          <ellipse id="footL" cx="111" cy="178" rx="15" ry="9" fill="#efbc8b"/>
-          <ellipse id="footR" cx="149" cy="178" rx="15" ry="9" fill="#efbc8b"/>
-        </g>
-
-        <g id="catHead">
-          <path d="M91 79 L101 42 L119 73 Z" fill="#f4c89f"/>
-          <path d="M141 73 L159 42 L169 79 Z" fill="#f4c89f"/>
-          <path d="M99 68 L103 52 L112 69 Z" fill="#f9a8d4"/>
-          <path d="M148 69 L157 52 L161 68 Z" fill="#f9a8d4"/>
-          <circle cx="130" cy="91" r="45" fill="#f4c89f"/>
-
-          <path d="M111 65 Q117 58 123 65" stroke="#d5945e" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-          <path d="M137 65 Q143 58 149 65" stroke="#d5945e" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-          <path d="M96 87 Q103 81 110 87" stroke="#d5945e" stroke-width="4" stroke-linecap="round" fill="none"/>
-          <path d="M150 87 Q157 81 164 87" stroke="#d5945e" stroke-width="4" stroke-linecap="round" fill="none"/>
-
-          <circle id="eyeOpenL" cx="113" cy="91" r="4.7" fill="#374151"/>
-          <circle id="eyeOpenR" cx="147" cy="91" r="4.7" fill="#374151"/>
-          <path id="eyeClosedL" d="M106 92 Q113 87 120 92" stroke="#374151" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0"/>
-          <path id="eyeClosedR" d="M140 92 Q147 87 154 92" stroke="#374151" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0"/>
-
-          <ellipse cx="98" cy="103" rx="9" ry="5.5" fill="#f9a8d4" opacity=".5"/>
-          <ellipse cx="162" cy="103" rx="9" ry="5.5" fill="#f9a8d4" opacity=".5"/>
-          <path d="M130 98 l-6 5 h12z" fill="#f18bb2"/>
-
-          <path id="mouthSmile" d="M123 108 Q130 115 137 108" stroke="#374151" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-          <ellipse id="mouthO" cx="130" cy="111" rx="5.2" ry="7.2" fill="#374151" opacity="0"/>
-          <path id="mouthFlat" d="M124 111 L136 111" stroke="#374151" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0"/>
-
-          <path d="M92 104 L113 106 M91 111 L112 111 M147 106 L168 104 M148 111 L169 111" stroke="#6b4f3a" stroke-width="2.3" stroke-linecap="round"/>
-        </g>
-      </svg>
-    </div>
+    <div id="bubble" class="bubble">いっしょに呼吸しよう<small>無理なく、ゆっくり</small></div>
+    <div class="animal-stage"><img id="hedgehog" src="hedgehog.webp" alt="毛布でくつろぐ赤ちゃんハリネズミ" width="260" height="198"></div>
   </section>
 
   <section class="timer-wrap">
@@ -165,15 +112,11 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     start:$('startBtn'),reset:$('resetBtn'),cycles:$('cycles'),sound:$('sound'),
     vibrate:$('vibrate'),wake:$('wake'),bubble:$('bubble'),pattern:$('pattern'),
     inhaleSeconds:$('inhaleSeconds'),holdSeconds:$('holdSeconds'),exhaleSeconds:$('exhaleSeconds'),preset333:$('preset333'),preset478:$('preset478'),
-    body:$('body'),belly:$('belly'),pawL:$('pawL'),pawR:$('pawR'),
-    catBody:$('catBody'),catHead:$('catHead'),tail:$('tailBack'),tailLine:$('tailLine'),
-    eyeOpenL:$('eyeOpenL'),eyeOpenR:$('eyeOpenR'),eyeClosedL:$('eyeClosedL'),eyeClosedR:$('eyeClosedR'),
-    mouthSmile:$('mouthSmile'),mouthO:$('mouthO'),mouthFlat:$('mouthFlat'),
-    sparkles:$('sparkles'),wind:$('wind'),shadow:$('shadow')
+    hedgehog:$('hedgehog')
   };
 
   let timer=null,running=false,phaseIndex=0,remaining=8,completed=0,started=false,wakeLock=null;
-  let frameIndex=0,flipTimer=null;
+  let lastPhaseToken=null,animalAnimation=null;
 
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem('breath478prefs')||'{}')||{}}catch(e){}
@@ -228,75 +171,27 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   }
   async function unlockWake(){if(wakeLock){try{await wakeLock.release()}catch(e){}wakeLock=null}}
 
-  const tail={
-    low:"M179 150 C205 151 211 133 197 121",
-    mid:"M179 150 C213 145 218 113 197 98",
-    high:"M179 150 C218 137 222 94 196 77",
-    wiggle:"M179 150 C216 142 224 108 202 91"
-  };
-
-  const frames={
-    idle:[
-      {txt:'にゃ〜',sub:'いっしょに呼吸しよう',b:1.00,y:0,eyes:1,m:'smile',pl:-3,pr:3,t:'mid',w:0,s:.15},
-      {txt:'にゃ〜',sub:'いっしょに呼吸しよう',b:1.00,y:-1,eyes:1,m:'smile',pl:-1,pr:1,t:'wiggle',w:0,s:.16},
-      {txt:'にゃ〜',sub:'いっしょに呼吸しよう',b:1.00,y:0,eyes:0,m:'smile',pl:-3,pr:3,t:'mid',w:0,s:.14},
-      {txt:'にゃ〜',sub:'いっしょに呼吸しよう',b:1.00,y:0,eyes:1,m:'smile',pl:-3,pr:3,t:'low',w:0,s:.15}
-    ],
-    inhale:[
-      {txt:'すー',sub:'4秒で吸う',b:.94,y:2,eyes:1,m:'smile',pl:-9,pr:9,t:'low',w:0,s:.18},
-      {txt:'すー',sub:'4秒で吸う',b:.98,y:1,eyes:1,m:'smile',pl:-6,pr:6,t:'mid',w:0,s:.25},
-      {txt:'すー',sub:'4秒で吸う',b:1.03,y:-1,eyes:1,m:'smile',pl:-3,pr:3,t:'high',w:0,s:.36},
-      {txt:'すー',sub:'4秒で吸う',b:1.08,y:-3,eyes:0,m:'smile',pl:0,pr:0,t:'high',w:0,s:.5}
-    ],
-    hold:[
-      {txt:'きーぷ',sub:'7秒そのまま',b:1.08,y:-3,eyes:1,m:'flat',pl:0,pr:0,t:'high',w:0,s:.12},
-      {txt:'きーぷ',sub:'7秒そのまま',b:1.08,y:-3,eyes:0,m:'flat',pl:1,pr:-1,t:'wiggle',w:0,s:.1},
-      {txt:'きーぷ',sub:'7秒そのまま',b:1.08,y:-3,eyes:1,m:'smile',pl:0,pr:0,t:'high',w:0,s:.12}
-    ],
-    exhale:[
-      {txt:'ふー',sub:'8秒で吐く',b:1.06,y:-2,eyes:1,m:'o',pl:1,pr:-1,t:'high',w:.2,s:.05},
-      {txt:'ふー',sub:'8秒で吐く',b:1.02,y:-1,eyes:1,m:'o',pl:3,pr:-3,t:'mid',w:.45,s:.03},
-      {txt:'ふー',sub:'8秒で吐く',b:.98,y:0,eyes:0,m:'o',pl:5,pr:-5,t:'wiggle',w:.7,s:.02},
-      {txt:'ふー',sub:'8秒で吐く',b:.94,y:1,eyes:0,m:'o',pl:7,pr:-7,t:'low',w:.88,s:0},
-      {txt:'ふー',sub:'8秒で吐く',b:.91,y:2,eyes:1,m:'o',pl:9,pr:-9,t:'low',w:.96,s:0}
-    ],
-    done:[
-      {txt:'できたにゃ',sub:'おつかれさま',b:1.00,y:0,eyes:0,m:'smile',pl:-8,pr:8,t:'mid',w:0,s:.65},
-      {txt:'できたにゃ',sub:'おつかれさま',b:1.03,y:-3,eyes:1,m:'smile',pl:-11,pr:11,t:'high',w:0,s:.9},
-      {txt:'できたにゃ',sub:'おつかれさま',b:1.00,y:0,eyes:0,m:'smile',pl:-8,pr:8,t:'wiggle',w:0,s:.7}
-    ]
-  };
-
-  function setEyes(open){
-    els.eyeOpenL.style.opacity=open?1:0;els.eyeOpenR.style.opacity=open?1:0;
-    els.eyeClosedL.style.opacity=open?0:1;els.eyeClosedR.style.opacity=open?0:1;
-  }
-  function setMouth(m){
-    els.mouthSmile.style.opacity=m==='smile'?1:0;
-    els.mouthO.style.opacity=m==='o'?1:0;
-    els.mouthFlat.style.opacity=m==='flat'?1:0;
-  }
-  function setTail(t){els.tail.setAttribute('d',tail[t]);els.tailLine.setAttribute('d',tail[t])}
-
-  function renderCat(){
-    let key='idle';
-    if(completed>=total())key='done'; else if(started)key=phases[phaseIndex].key;
-    const seq=frames[key],f=seq[frameIndex%seq.length];
-    const p=phases[phaseIndex];
-    const sub=key==='inhale'?p.seconds+'秒で吸う':key==='hold'?p.seconds+'秒そのまま':key==='exhale'?p.seconds+'秒で吐く':f.sub;
-    els.bubble.innerHTML=f.txt+'<small>'+sub+'</small>';
-    setEyes(f.eyes);setMouth(f.m);setTail(f.t);
-    els.catBody.setAttribute('transform','translate(0 '+f.y+') translate(130 143) scale('+f.b+' '+f.b+') translate(-130 -143)');
-    els.catHead.setAttribute('transform','translate(0 '+(f.y-(f.b-1)*8)+')');
-    els.pawL.setAttribute('transform','translate('+f.pl+' 0)');
-    els.pawR.setAttribute('transform','translate('+f.pr+' 0)');
-    els.wind.style.opacity=f.w;els.sparkles.style.opacity=f.s;
-    els.shadow.setAttribute('rx',String(59-(f.b-1)*24));
-  }
-
-  function startFlip(){
-    clearInterval(flipTimer);
-    flipTimer=setInterval(()=>{frameIndex++;renderCat()},220);
+  function renderAnimal(){
+    const done=completed>=total(),active=started&&!done,p=phases[phaseIndex];
+    const token=active?completed+':'+phaseIndex:done?'done':'idle';
+    const caption=done?'おつかれさま':active?({'exhale':'ふー','hold':'そのまま','inhale':'すー'}[p.key]):'いっしょに呼吸しよう';
+    const detail=active?p.label+' '+p.seconds+'秒':'無理なく、ゆっくり';
+    els.bubble.textContent=caption+' · '+detail;
+    if(token!==lastPhaseToken){
+      if(animalAnimation)animalAnimation.cancel();
+      animalAnimation=null;lastPhaseToken=token;
+      const from=!active?1.035:p.key==='exhale'?1.07:1.015;
+      const to=!active?1.035:p.key==='inhale'?1.07:1.015;
+      els.hedgehog.style.transform='scale('+from+')';
+      if(active&&from!==to&&typeof els.hedgehog.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        animalAnimation=els.hedgehog.animate([{transform:'scale('+from+')'},{transform:'scale('+to+')'}],{duration:p.seconds*1000,easing:'linear',fill:'both'});
+        animalAnimation.currentTime=(p.seconds-remaining)*1000;
+      }
+    }
+    if(animalAnimation){
+      if(running&&animalAnimation.playState==='paused')animalAnimation.play();
+      else if(!running&&animalAnimation.playState==='running')animalAnimation.pause();
+    }
   }
 
   function updateUI(){
@@ -305,7 +200,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     els.pattern.textContent=phases.map(p=>p.label+' '+p.seconds+'秒').join(' · ');
     if(completed>=total()){
       els.circle.className='circle done';els.phase.textContent='完了';els.seconds.textContent='✓';
-      els.progress.textContent=total()+' / '+total()+' セット';els.start.textContent='もう一度';renderCat();return;
+      els.progress.textContent=total()+' / '+total()+' セット';els.start.textContent='もう一度';renderAnimal();return;
     }
     const p=phases[phaseIndex];
     els.circle.className='circle '+(started?p.key:'');
@@ -313,12 +208,12 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     els.seconds.textContent=started?remaining:String(phases[0].seconds);
     els.progress.textContent=Number.isFinite(total())?(completed+' / '+total()+' セット'):('∞モード · '+completed+' セット');
     els.start.textContent=running?'一時停止':(started?'再開':'スタート');
-    renderCat();
+    renderAnimal();
   }
 
   function advance(){
     do{
-      phaseIndex++;frameIndex=0;
+      phaseIndex++;
       if(phaseIndex>=phases.length){
         phaseIndex=0;completed++;
         if(completed>=total()){finish();return}
@@ -338,7 +233,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   function pause(){running=false;clearInterval(timer);timer=null;unlockWake();updateUI()}
   function finish(){running=false;clearInterval(timer);timer=null;beep(880,.24);buzz([110,80,160]);unlockWake();updateUI()}
   function reset(){
-    running=false;clearInterval(timer);timer=null;phaseIndex=0;remaining=phases[0].seconds;completed=0;started=false;frameIndex=0;
+    running=false;clearInterval(timer);timer=null;phaseIndex=0;remaining=phases[0].seconds;completed=0;started=false;
     unlockWake();updateUI();
   }
 
@@ -346,7 +241,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   els.reset.addEventListener('click',()=>{reset();});
   document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&running)await lockWake()});
 
-  startFlip();updateUI();
+  updateUI();
 })();
 </script>
 </body>

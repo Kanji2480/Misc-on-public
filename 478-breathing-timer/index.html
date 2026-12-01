@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="はりねずみ呼吸">
-<title>はりねずみの呼吸タイマー</title>
+<title>はりねずみの呼吸タイマー V7</title>
 <style>
 :root{--bg:#0f172a;--text:#f8fafc;--muted:#94a3b8;--blue:#60a5fa;--violet:#a78bfa;--green:#34d399;--gold:#fbbf24}
 *{box-sizing:border-box}
@@ -73,26 +73,16 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .setting-note{font-size:11px;color:var(--muted);text-align:center}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;padding:0 8px 4px}
 @media (max-height:760px){.animal-stage{width:min(100%,290px)}.circle{width:min(45vw,180px)}.settings{padding:10px}.settings .row{min-height:36px}.hint{font-size:10px}}
-</style>
+#sprite{position:absolute;inset:0;background-image:url('hedgehog-row1.webp');background-size:300% 100%;background-position:100% 0;background-repeat:no-repeat}.animal-stage{aspect-ratio:3/2;background:#c5b39b}.motion-label{font-size:18px}</style>
 </head>
 <body>
 <main class="app">
-  <div><h1>はりねずみの呼吸タイマー</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
+  <div><h1>はりねずみの呼吸タイマー V7</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
 
   <section class="card">
     <div id="bubble" class="bubble">いっしょに呼吸しよう<small>無理なく、ゆっくり</small></div>
     <div class="animal-stage" id="animalStage">
-      <img id="hedgehog" src="hedgehog.webp" alt="毛布でくつろぐ赤ちゃんハリネズミ" width="260" height="198">
-      <canvas id="animalCanvas" width="260" height="198" aria-hidden="true" hidden></canvas>
-      <svg class="breath-overlay" viewBox="0 0 260 198" aria-hidden="true">
-        <g id="airflow" fill="none" stroke="#d9fff0" stroke-linecap="round">
-          <path d="M204 126 Q225 115 248 120" stroke-width="3.5"/>
-          <path d="M207 133 Q231 132 254 139" stroke-width="2.8"/>
-          <path d="M209 119 Q231 105 250 107" stroke-width="2.2"/>
-        </g>
-        <g id="airArrow" fill="none" stroke="#d9fff0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M236 112 L248 120 L235 128"/></g>
-      </svg>
-      <div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
+      <div id="sprite" role="img" aria-label="赤ちゃんハリネズミ"></div><div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
     </div>
     <div class="breath-guide" id="breathGuide" aria-hidden="true"><span id="directionCue">●</span><div class="body-meter"><span id="bodyMeter"></span></div><span id="guideText">準備</span></div>
     <div class="phase-track" aria-hidden="true"><span id="phaseFill"></span></div>
@@ -143,11 +133,11 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     start:$('startBtn'),reset:$('resetBtn'),cycles:$('cycles'),sound:$('sound'),
     vibrate:$('vibrate'),wake:$('wake'),bubble:$('bubble'),pattern:$('pattern'),
     inhaleSeconds:$('inhaleSeconds'),holdSeconds:$('holdSeconds'),exhaleSeconds:$('exhaleSeconds'),preset555:$('preset555'),preset478:$('preset478'),
-    hedgehog:$('hedgehog'),canvas:$('animalCanvas'),airflow:$('airflow'),airArrow:$('airArrow'),motionLabel:$('motionLabel'),phaseFill:$('phaseFill'),ringFill:$('ringFill'),directionCue:$('directionCue'),bodyMeter:$('bodyMeter'),guideText:$('guideText')
+    sprite:$('sprite'),motionLabel:$('motionLabel'),phaseFill:$('phaseFill'),ringFill:$('ringFill'),directionCue:$('directionCue'),bodyMeter:$('bodyMeter'),guideText:$('guideText')
   };
 
   let timer=null,running=false,phaseIndex=0,remaining=5,completed=0,started=false,wakeLock=null;
-  let phaseLeft=5000,deadline=0; let frames=[],canvasCtx=null;
+  let phaseLeft=5000,deadline=0; 
 
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem('breath478prefs')||'{}')||{}}catch(e){}
@@ -202,77 +192,28 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   }
   async function unlockWake(){if(wakeLock){try{await wakeLock.release()}catch(e){}wakeLock=null}}
 
-  // Photo-based local deformation: background edges and paws stay anchored,
-  // the spiny back, chest and head move by different amounts.
   const reduced=()=>Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const now=()=>performance.now();
-  const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
-  function displacement(x,y,level){
-    // Inverse pose map with a fixed paw line. The crest travels 17% of the
-    // photo height and the face 14%; horizontal body landmarks also move.
-    const full=(level+1)/2, crest=.20-.17*full,face=.60-.14*full,ground=.83;
-    const sy=y<crest?y-crest+.035:y<face?.035+(y-crest)*(.51-.035)/(face-crest):
-      y<ground?.51+(y-face)*(ground-.51)/(ground-face):y;
-    const weight=Math.min(1,Math.pow(Math.max(0,Math.sin(Math.PI*x)),.65)*1.35);
-    const center=.55,left=.24-.12*full,right=.85+.11*full;
-    const sx=x<left?x*.12/left:x<center?.12+(x-left)*(center-.12)/(center-left):
-      x<right?center+(x-center)*(.93-center)/(right-center):.93+(x-right)*.07/(1-right);
-    return [x+(sx-x)*Math.pow(Math.max(0,Math.sin(Math.PI*y)),.6),y+(sy-y)*weight];
-  }
-  function makeFrames(){
-    try{
-      const c=els.canvas,w=c.width,h=c.height;canvasCtx=c.getContext('2d');
-      if(!canvasCtx||!els.hedgehog.naturalWidth)return;
-      canvasCtx.drawImage(els.hedgehog,0,0,w,h);
-      const src=canvasCtx.getImageData(0,0,w,h).data;
-      const built=[];
-      for(let n=0;n<=24;n++){
-        const off=document.createElement('canvas');off.width=w;off.height=h;
-        const ctx=off.getContext('2d'),out=ctx.createImageData(w,h),level=(n/24)*2-1;
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-          const [u,v]=displacement(x/(w-1),y/(h-1),level);
-          const sx=clamp(u)*(w-1),sy=clamp(v)*(h-1),ix=Math.floor(sx),iy=Math.floor(sy);
-          const fx=sx-ix,fy=sy-iy,jx=Math.min(w-1,ix+1),jy=Math.min(h-1,iy+1),dst=(y*w+x)*4;
-          for(let k=0;k<3;k++){
-            out.data[dst+k]=(src[(iy*w+ix)*4+k]*(1-fx)+src[(iy*w+jx)*4+k]*fx)*(1-fy)+(src[(jy*w+ix)*4+k]*(1-fx)+src[(jy*w+jx)*4+k]*fx)*fy;
-          }out.data[dst+3]=255;
-        }
-        ctx.putImageData(out,0,0);built.push(off);
-      }
-      frames=built;els.canvas.hidden=false;renderAnimal();
-    }catch(e){frames=[];els.canvas.hidden=true}
-  }
-  if(els.hedgehog.complete&&els.hedgehog.naturalWidth)makeFrames();
-  else els.hedgehog.addEventListener('load',makeFrames,{once:true});
-
+  const clamp=(x)=>Math.max(0,Math.min(1,x));
+  const scenes={exhale:{row:0,frames:[0,1,2,1],ms:180,label:'トコトコ走る',cue:'→'},hold:{row:1,frames:[0,1,2],ms:450,label:'コロンと丸まる',cue:'Ⅱ'},inhale:{row:2,frames:[0,1,2,1],ms:320,label:'ミルクを飲む',cue:'↑'},idle:{row:1,frames:[2],ms:1,label:'準備',cue:'●'},done:{row:1,frames:[2],ms:1,label:'おやすみ',cue:'✓'}};
+  if(typeof Image==='function')for(let i=0;i<3;i++){const im=new Image();im.src='hedgehog-row'+i+'.webp'}
   function renderAnimal(){
     const done=completed>=total(),active=started&&!done,p=phases[phaseIndex];
     const elapsed=active?clamp(1-phaseLeft/(p.seconds*1000)):0;
-    const smooth=elapsed; // Visible motion starts immediately, at a steady breathing pace.
-    const fullness=!active?.5:p.key==='exhale'?1-smooth:p.key==='inhale'?smooth:0;
+    const scene=scenes[done?'done':active?p.key:'idle'];
+    const n=Math.floor(elapsed*p.seconds*1000/scene.ms);
+    const frame=reduced()?scene.frames.at(-1):p.key==='hold'||!active?scene.frames[Math.min(n,scene.frames.length-1)]:scene.frames[n%scene.frames.length];
+    els.sprite.style.backgroundImage="url('hedgehog-row"+scene.row+".webp')";
+    els.sprite.style.backgroundPosition=(frame*50)+'% 0';
+    els.sprite.setAttribute('aria-label',scene.label+'赤ちゃんハリネズミ');
     const color=p.key==='exhale'?'#34d399':p.key==='hold'?'#a78bfa':'#60a5fa';
     els.bubble.textContent=done?'おつかれさま':active?p.label+' · '+p.seconds+'秒':'いっしょに呼吸しよう';
-    els.motionLabel.textContent=done?'完了':!active?'呼吸を始めましょう':!running?'一時停止中':p.key==='exhale'?'ふー… ゆっくり吐く':p.key==='hold'?'そのまま静かに止める':'すー… ゆっくり吸う';
+    els.motionLabel.textContent=done?'おやすみ':!active?'呼吸を始めましょう':!running?'一時停止中':p.label+'：'+scene.label;
     els.phaseFill.style.width=(elapsed*100)+'%';els.phaseFill.style.background=color;
     els.ringFill.setAttribute('stroke-dasharray',(active?(1-elapsed)*100:0)+' 100');
-    const movement=reduced()?.5:fullness;
-    els.directionCue.textContent=!active?'●':p.key==='exhale'?'↓':p.key==='inhale'?'↑':'Ⅱ';
-    els.guideText.textContent=!active?'準備':p.key==='exhale'?'縮む':p.key==='inhale'?'膨らむ':'静止';
-    els.bodyMeter.style.width=(30+fullness*70)+'%';
-    els.bodyMeter.style.background=color;
-    els.directionCue.style.color=color;
-    if(frames.length&&canvasCtx){
-      const n=movement*24,lo=Math.floor(n),hi=Math.min(24,lo+1);
-      canvasCtx.globalAlpha=1;canvasCtx.drawImage(frames[lo],0,0);
-      if(hi!==lo){canvasCtx.globalAlpha=n-lo;canvasCtx.drawImage(frames[hi],0,0);canvasCtx.globalAlpha=1}
-    }else{
-      els.hedgehog.style.transform=reduced()?'none':'scaleX('+(0.86+movement*.14)+') scaleY('+(0.75+movement*.25)+')';
-    }
-    const flow=active&&running&&p.key!=='hold'&&!reduced();
-    const opacity=flow?.55+Math.sin(Math.PI*elapsed)*.45:0;
-    els.airflow.style.opacity=String(opacity);els.airArrow.style.opacity=String(opacity);
-    els.airflow.setAttribute('transform','translate('+(flow?(p.key==='exhale'?elapsed*12:(1-elapsed)*12):0)+' 0)');
-    els.airArrow.setAttribute('transform',p.key==='inhale'?'translate(458 0) scale(-1 1)':'');
+    els.directionCue.textContent=scene.cue;els.directionCue.style.color=color;
+    els.guideText.textContent=active?p.label:scene.label;
+    els.bodyMeter.style.width=(active?(1-elapsed)*100:0)+'%';els.bodyMeter.style.background=color;
   }
 
   function updateUI(){

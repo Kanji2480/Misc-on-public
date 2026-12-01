@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="はりねずみ呼吸">
-<title>はりねずみの呼吸タイマー V9</title>
+<title>はりねずみの呼吸タイマー V10</title>
 <style>
 :root{--bg:#0f172a;--text:#f8fafc;--muted:#94a3b8;--blue:#60a5fa;--violet:#a78bfa;--green:#34d399;--gold:#fbbf24}
 *{box-sizing:border-box}
@@ -85,16 +85,80 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .app:has(.circle.hold) .animal-stage{background:radial-gradient(ellipse at center,#66607b,#3b3d4b 65%,#26332f)}
 .app:has(.circle.inhale) .animal-stage{background:radial-gradient(ellipse at center,#537b83,#304a50 65%,#20372c)}
 @media(max-height:760px){.animal-stage{padding:8px}.card{padding:10px 12px}.motion-label{margin-top:4px}}
+
+/* V10: scalable picture-book artwork; no bitmap assets required. */
+:root{--text:#453d32;--muted:#70695b;--blue:#608d9d;--violet:#927da3;--green:#72976c;--gold:#c5a05c}
+body{background:radial-gradient(ellipse at top,#fff9e9,#e4e8d2 65%,#d5dfc5);color:var(--text)}
+.card,.settings{background:#fffcf2;border-color:#cbd3b9;box-shadow:0 5px 24px #536b4320}
+.bubble{color:#53674b;font-size:20px}
+.animal-stage,.app:has(.circle.exhale) .animal-stage,.app:has(.circle.hold) .animal-stage,.app:has(.circle.inhale) .animal-stage{background:transparent;padding:0;width:100%;margin:8px auto 0}
+#sprite{width:100%;max-width:480px;aspect-ratio:8/5;background:none!important;filter:none;box-shadow:none;border-radius:18px;overflow:hidden}
+#sprite svg{display:block;width:100%;height:100%}
+.motion-label{color:#4f6247;font-size:19px}
+.breath-guide{color:#53674b}.body-meter,.phase-track{background:#e2e6d5}
+.circle{border-color:#cbd5bd;background:#fffaf0;box-shadow:0 8px 30px #65744e26}
+.circle.inhale{background:#e6f0ef}.circle.hold{background:#eee6f1}.circle.exhale{background:#e5eddc}.circle.done{background:#fff1d5}
+.timer-ring{color:#819476}
+button{background:#fffaf0;color:#4a5942;border:1px solid #cbd3b9}
+button.primary{background:#78966d;color:#fff;border-color:#78966d}
+select,.durations input,.presets button{background:#f0f1e4;color:#4d5c44;border:1px solid #cbd3b9}
+@media(max-height:760px){#sprite{max-width:340px}}
 </style>
 </head>
 <body>
 <main class="app">
-  <div><h1>はりねずみの呼吸タイマー V9</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
+  <div><h1>はりねずみの呼吸タイマー V10</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
 
   <section class="card">
     <div id="bubble" class="bubble">いっしょに呼吸しよう<small>無理なく、ゆっくり</small></div>
     <div class="animal-stage" id="animalStage">
-      <div id="sprite" role="img" aria-label="赤ちゃんハリネズミ"></div>
+      <div id="sprite" role="img" aria-label="絵本の赤ちゃんハリネズミ"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" aria-hidden="true">
+<defs>
+ <radialGradient id="paper"><stop stop-color="#fff9e9"/><stop offset="1" stop-color="#eee4c9"/></radialGradient>
+ <radialGradient id="fur" cx=".4" cy=".3"><stop stop-color="#c59b72"/><stop offset=".72" stop-color="#967052"/><stop offset="1" stop-color="#78533d"/></radialGradient>
+ <radialGradient id="face" cx=".55" cy=".35"><stop stop-color="#fff2d7"/><stop offset="1" stop-color="#dcb78d"/></radialGradient>
+ <linearGradient id="grass" x2=".15" y2="1"><stop stop-color="#c8d6a9"/><stop offset="1" stop-color="#a9bd91"/></linearGradient>
+ <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".10"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter>
+ <g id="leaf"><path d="M0 0Q-18-25-2-44Q13-25 0 0" fill="#8fa67a"/><path d="M0 0Q-3-20-2-38" stroke="#718d68" fill="none" stroke-width="1.3"/></g>
+ <g id="flower"><path d="M0 0Q2-14 0-25" fill="none" stroke="#7e9c70" stroke-width="2"/><g fill="#fff6df" stroke="#e2cda0" stroke-width=".7"><ellipse cy="-29" rx="4" ry="7"/><ellipse cx="5" cy="-25" rx="6" ry="4"/><ellipse cx="-5" cy="-25" rx="6" ry="4"/><ellipse cy="-21" rx="4" ry="6"/></g><circle cy="-25" r="3" fill="#d6a557"/></g>
+ <g id="quills">
+ <path d="M-88 30Q-106 9-94-7L-106-17-91-22-99-37-81-36-86-55-67-49-65-69-49-60-39-79-24-66-8-81 3-67 21-77 27-61 47-66 48-50 66-51 62-34 77-28 66-15Q86 10 66 39Q29 64-25 60Q-67 61-88 30Z" fill="url(#fur)" stroke="#89674e" stroke-width="2.2" stroke-linejoin="round"/>
+ <g fill="none" stroke-linecap="round" stroke-width="2.7" opacity=".65"><path stroke="#f1d1a0" d="M-80-15l-10-10m25 3-12-14m25 5-10-17m26 8-8-18m25 15-2-18m20 16 6-17m15 20 10-14m-85 47-12-11m30 9-10-15m28 14-8-15m25 13-1-15m19 17 8-14m-66 44-12-12m29 9-8-14m26 14-2-14m18 14 6-12"/><path stroke="#76503d" d="M-69-5l-12-12m27 7-9-15m27 11-4-15m24 13 2-15m18 18 8-13m-67 43-9-12m25 9-6-13m24 12 3-13m17 13 7-12m-61 39-8-10m25 8-2-12"/></g>
+ </g>
+ <g id="head"><path d="M24-24Q43-48 62-30Q71-18 68-7Q88-5 104 10Q112 18 101 25Q83 31 70 32Q62 53 32 49Q13 42 15 13Z" fill="url(#face)" stroke="#ac8767" stroke-width="1.8"/><ellipse cx="47" cy="-23" rx="13" ry="15" fill="#d3a782" stroke="#a98266" stroke-width="1.5"/><ellipse cx="48" cy="-22" rx="7" ry="9" fill="#e7b7a4"/><ellipse cx="75" cy="1" rx="5.5" ry="6.6" fill="#49352e"/><circle cx="77" cy="-1" r="1.7" fill="#fffaf0"/><ellipse cx="105" cy="14" rx="8" ry="6" fill="#594039"/><ellipse cx="83" cy="18" rx="10" ry="6" fill="#e6a6a0" opacity=".52"/><path d="M92 25q5 4 9 0" stroke="#9c715e" fill="none" stroke-linecap="round" stroke-width="1.8"/></g>
+ <g id="foot"><ellipse rx="14" ry="8" fill="#d7ab83" stroke="#a77d60" stroke-width="1.4"/><path d="M5-2l4 3m-1-5 4 3" stroke="#a77d60" stroke-width="1.1" stroke-linecap="round"/></g>
+</defs>
+<rect width="480" height="300" rx="24" fill="url(#paper)"/>
+<circle cx="380" cy="65" r="31" fill="#f7df9c" opacity=".68"/>
+<g opacity=".45" fill="#b9c9aa"><path d="M0 185Q24 86 53 55Q81 107 105 185Z"/><path d="M360 186Q393 83 418 44Q452 98 480 186Z"/><path d="M310 185Q335 105 356 84Q379 117 395 185Z"/></g>
+<path d="M0 192Q88 160 176 194T347 190T480 179V300H0Z" fill="#d8dfbd"/>
+<path d="M0 232Q112 193 218 225T480 217V300H0Z" fill="url(#grass)"/>
+<path d="M65 300Q152 236 239 244T424 300Z" fill="#e7d8b4" opacity=".8"/>
+<g opacity=".8"><use href="#leaf" transform="translate(26 252) rotate(-35) scale(.9)"/><use href="#leaf" transform="translate(36 254) rotate(27) scale(.65)"/><use href="#leaf" transform="translate(453 253) rotate(30)"/><use href="#leaf" transform="translate(442 256) rotate(-30) scale(.7)"/><use href="#flower" transform="translate(66 267)"/><use href="#flower" transform="translate(410 269) scale(.85)"/><use href="#flower" transform="translate(392 258) scale(.6)"/></g>
+<g fill="#fff8dd" opacity=".85"><circle cx="92" cy="74" r="3"/><circle cx="116" cy="54" r="2"/><circle cx="337" cy="89" r="3"/><circle cx="349" cy="54" r="2"/></g>
+<ellipse cx="240" cy="244" rx="110" ry="13" fill="#73876c" opacity=".22"/>
+<g id="artRun">
+ <g id="runTrails" fill="none" stroke="#f6f1da" stroke-width="4" stroke-linecap="round" opacity=".9"><path d="M-132 3h25m-38 18h28m-13 17h20"/></g>
+ <g id="runFeet"><use id="runFootA" href="#foot" transform="translate(-54 50)"/><use id="runFootB" href="#foot" transform="translate(39 51)"/></g>
+ <use href="#quills"/><use href="#head"/>
+</g>
+<g id="artHold" style="display:none">
+ <g id="curlBody"><use href="#quills" transform="rotate(180) scale(.94)"/><ellipse cx="5" cy="-5" rx="60" ry="39" fill="url(#face)" stroke="#bd9976" stroke-width="1.6"/><g transform="translate(-45 -10) rotate(155) scale(.70)"><use href="#head"/></g><use href="#foot" transform="translate(27 -39) rotate(-35)"/><use href="#foot" transform="translate(-4 -43) rotate(25)"/><use href="#foot" transform="translate(37 11) rotate(-20)"/><path d="M-12 1q12 9 25 0" fill="none" stroke="#d2ad88" stroke-width="2"/></g>
+ <g id="sleepMarks" fill="#819476" font-family="Georgia,serif" font-style="italic"><text x="73" y="-64" font-size="22">z</text><text x="91" y="-85" font-size="28">z</text></g>
+</g>
+<g id="artDrink" style="display:none">
+ <g transform="rotate(-20) scale(.93)"><use href="#foot" transform="translate(-35 62)"/><use href="#foot" transform="translate(34 62)"/><use href="#quills"/><use href="#head"/></g>
+ <g id="milkBottle" transform="translate(91 -23) rotate(-23)">
+ <path d="M-9-6q-12 0-15 6q3 6 15 6" fill="#d7b48e" stroke="#b99675" stroke-width="1.5"/>
+ <rect x="-9" y="-13" width="12" height="26" rx="4" fill="#9db7b0" stroke="#7c9d94"/>
+ <rect x="2" y="-19" width="64" height="38" rx="11" fill="#fdfaf0" stroke="#a6b7ad" stroke-width="2"/>
+ <path d="M8 1Q29-3 60 1V11Q60 15 53 15H14Q8 15 8 10Z" fill="#f4dfb4"/>
+ <path d="M17-12v6m12-6v6m12-6v6m12-6v6" stroke="#b6c9bf" stroke-width="1.5"/>
+ <path d="M13-13h34" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+ </g><use href="#foot" transform="translate(95 5) rotate(-27)"/><use href="#foot" transform="translate(120 -1) rotate(-35)"/>
+</g>
+<rect width="480" height="300" rx="24" fill="#e8d7b9" opacity=".13" filter="url(#grain)" pointer-events="none"/>
+</svg></div>
     </div>
     <div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
     <div class="breath-guide" id="breathGuide" aria-hidden="true"><span id="directionCue">●</span><div class="body-meter"><span id="bodyMeter"></span></div><span id="guideText">準備</span></div>
@@ -209,22 +273,29 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   const now=()=>performance.now();
   const clamp=(x)=>Math.max(0,Math.min(1,x));
   const scenes={exhale:{row:0,frames:[0,1,2,1],ms:180,label:'トコトコ走る',cue:'→'},hold:{row:1,frames:[0,1,2],ms:450,label:'コロンと丸まる',cue:'Ⅱ'},inhale:{row:2,frames:[0,1,2,1],ms:320,label:'ミルクを飲む',cue:'↑'},idle:{row:1,frames:[2],ms:1,label:'準備',cue:'●'},done:{row:1,frames:[2],ms:1,label:'おやすみ',cue:'✓'}};
-  let hdReady=false;
-  if(typeof Image==='function'){
-    for(let i=0;i<3;i++){const im=new Image();im.src='hedgehog-row'+i+'.webp'}
-    const hd=new Image();
-    hd.onload=()=>{if(hd.naturalWidth===768&&hd.naturalHeight===512){hdReady=true;renderAnimal()}};
-    hd.src='hedgehog-v8.avif';
+  const art={run:$('artRun'),hold:$('artHold'),drink:$('artDrink'),footA:$('runFootA'),footB:$('runFootB'),trails:$('runTrails'),curl:$('curlBody'),sleep:$('sleepMarks'),bottle:$('milkBottle')};
+  function drawBook(key,elapsed,seconds){
+    const calm=reduced(),t=calm?0:elapsed*seconds,run=key==='exhale',hold=key==='hold'||key==='done',drink=key==='inhale';
+    art.run.style.display=hold||drink?'none':'';
+    art.hold.style.display=hold?'':'none';
+    art.drink.style.display=drink?'':'none';
+    const gait=run?Math.sin(t*13):0,travel=run?Math.sin(t*2.4)*39:0;
+    art.run.setAttribute('transform','translate('+(240+travel)+' '+(190-Math.abs(gait)*11)+') rotate('+(gait*4)+')');
+    art.footA.setAttribute('transform','translate(-54 '+(50+gait*11)+') rotate('+(gait*35)+')');
+    art.footB.setAttribute('transform','translate(39 '+(51-gait*11)+') rotate('+(-gait*35)+')');
+    art.trails.style.opacity=run&&!calm?'.9':'0';
+    const roll=key==='hold'&&!calm?Math.max(0,1-t/.8)*-30:0;
+    art.hold.setAttribute('transform','translate(240 186) rotate('+roll+')');
+    art.curl.setAttribute('transform','scale('+(key==='done'&&!calm?1+Math.sin(t*2)*.01:1)+')');
+    art.sleep.style.display=key==='done'?'':'none';
+    art.drink.setAttribute('transform','translate(214 185) rotate('+(calm?0:Math.sin(t*5)*2)+')');
+    art.bottle.setAttribute('transform','translate(91 -23) rotate('+(-23+(calm?0:Math.sin(t*7)*5))+')');
   }
   function renderAnimal(){
     const done=completed>=total(),active=started&&!done,p=phases[phaseIndex];
     const elapsed=active?clamp(1-phaseLeft/(p.seconds*1000)):0;
     const scene=scenes[done?'done':active?p.key:'idle'];
-    const n=Math.floor(elapsed*p.seconds*1000/scene.ms);
-    const frame=reduced()?scene.frames.at(-1):p.key==='hold'||!active?scene.frames[Math.min(n,scene.frames.length-1)]:scene.frames[n%scene.frames.length];
-    els.sprite.style.backgroundImage=hdReady?"url('hedgehog-v8.avif')":"url('hedgehog-row"+scene.row+".webp')";
-    els.sprite.style.backgroundSize=hdReady?'300% 300%':'300% 100%';
-    els.sprite.style.backgroundPosition=(frame*50)+'% '+(hdReady?scene.row*50:0)+'%';
+    drawBook(done?'done':active?p.key:'idle',elapsed,p.seconds);
     els.sprite.setAttribute('aria-label',scene.label+'赤ちゃんハリネズミ');
     const color=p.key==='exhale'?'#34d399':p.key==='hold'?'#a78bfa':'#60a5fa';
     els.bubble.textContent=done?'おつかれさま':active?p.label+' · '+p.seconds+'秒':'いっしょに呼吸しよう';

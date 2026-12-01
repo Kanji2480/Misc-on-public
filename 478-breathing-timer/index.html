@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#101827">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="4-7-8呼吸">
-<title>4-7-8 呼吸タイマー</title>
+<meta name="apple-mobile-web-app-title" content="呼吸タイマー">
+<title>呼吸タイマー</title>
 <style>
 :root{--bg:#0f172a;--text:#f8fafc;--muted:#94a3b8;--blue:#60a5fa;--violet:#a78bfa;--green:#34d399;--gold:#fbbf24}
 *{box-sizing:border-box}
@@ -46,13 +46,20 @@ button{background:#f8fafc;color:#0f172a;padding:13px 14px;cursor:pointer}
 button.primary{background:var(--blue);color:#071321}button:active{transform:translateY(1px)}
 .settings{padding:13px;display:grid;gap:10px;text-align:left}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row label{font-size:14px}
 select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:21px;height:21px;accent-color:var(--blue)}
+.durations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.durations label{font-size:13px;color:var(--muted);display:grid;gap:5px}
+.durations input{width:100%;min-width:0;min-height:46px;border:1px solid #475569;border-radius:12px;background:#1e293b;color:#fff;text-align:center;font:inherit;font-size:22px;font-weight:800}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.presets button{min-height:40px;padding:8px;background:#334155;color:#fff;font-size:14px}
+button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+.setting-note{font-size:11px;color:var(--muted);text-align:center}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;padding:0 8px 4px}
 @media (max-height:760px){.cat-stage{min-height:150px}.cat-svg{width:min(60vw,190px)}.circle{width:min(45vw,180px)}.settings{padding:10px}.settings .row{min-height:36px}.hint{font-size:10px}}
 </style>
 </head>
 <body>
 <main class="app">
-  <div><h1>4-7-8 呼吸</h1><div class="sub">吸う 4秒 · 止める 7秒 · 吐く 8秒</div></div>
+  <div><h1>呼吸タイマー</h1><div class="sub" id="pattern">吸う 4秒 · 止める 7秒 · 吐く 8秒</div></div>
 
   <section class="card">
     <div id="bubble" class="bubble">にゃ〜<small>いっしょに呼吸しよう</small></div>
@@ -128,6 +135,13 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
   </div>
 
   <section class="settings">
+    <div class="durations">
+      <label for="inhaleSeconds">吸う（秒）<input id="inhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="4"></label>
+      <label for="holdSeconds">止める（秒）<input id="holdSeconds" type="number" min="0" max="60" step="1" inputmode="numeric" value="7"></label>
+      <label for="exhaleSeconds">吐く（秒）<input id="exhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="8"></label>
+    </div>
+    <div class="presets"><button id="preset333" type="button">3-3-3</button><button id="preset478" type="button">4-7-8</button></div>
+    <div class="setting-note">止めるを0秒にすると息止めなし。変更する場合はストップしてから設定してください。</div>
     <div class="row"><label for="cycles">セット数</label><select id="cycles"><option value="2">2回</option><option value="4" selected>4回</option><option value="6">6回</option><option value="8">8回</option><option value="Infinity">∞ ストップまで</option></select></div>
     <div class="row"><label for="sound">切り替え音</label><input id="sound" type="checkbox" checked></div>
     <div class="row"><label for="vibrate">振動</label><input id="vibrate" type="checkbox" checked></div>
@@ -149,7 +163,8 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
   const els={
     circle:$('circle'),phase:$('phase'),seconds:$('seconds'),progress:$('progress'),
     start:$('startBtn'),reset:$('resetBtn'),cycles:$('cycles'),sound:$('sound'),
-    vibrate:$('vibrate'),wake:$('wake'),bubble:$('bubble'),
+    vibrate:$('vibrate'),wake:$('wake'),bubble:$('bubble'),pattern:$('pattern'),
+    inhaleSeconds:$('inhaleSeconds'),holdSeconds:$('holdSeconds'),exhaleSeconds:$('exhaleSeconds'),preset333:$('preset333'),preset478:$('preset478'),
     body:$('body'),belly:$('belly'),pawL:$('pawL'),pawR:$('pawR'),
     catBody:$('catBody'),catHead:$('catHead'),tail:$('tailBack'),tailLine:$('tailLine'),
     eyeOpenL:$('eyeOpenL'),eyeOpenR:$('eyeOpenR'),eyeClosedL:$('eyeClosedL'),eyeClosedR:$('eyeClosedR'),
@@ -160,18 +175,38 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
   let timer=null,running=false,phaseIndex=0,remaining=4,completed=0,started=false,wakeLock=null;
   let frameIndex=0,flipTimer=null;
 
-  const prefs=JSON.parse(localStorage.getItem('breath478prefs')||'{}');
+  let prefs={};
+  try{prefs=JSON.parse(localStorage.getItem('breath478prefs')||'{}')||{}}catch(e){}
+  const durationFields=[els.inhaleSeconds,els.holdSeconds,els.exhaleSeconds];
+  function durationValue(raw,i,fallback){
+    if(raw===null||raw===undefined||String(raw).trim()==='')return fallback;
+    const n=Number(raw);return Number.isFinite(n)?Math.max(i===1?0:1,Math.min(60,Math.round(n))):fallback;
+  }
+  durationFields.forEach((el,i)=>{phases[i].seconds=durationValue(prefs.durations?.[i],i,phases[i].seconds);el.value=phases[i].seconds});
+  remaining=phases[0].seconds;
   ['cycles','sound','vibrate','wake'].forEach(k=>{
     if(prefs[k]!==undefined){
       if(els[k].type==='checkbox')els[k].checked=prefs[k]; else els[k].value=prefs[k];
     }
   });
 
-  document.querySelectorAll('select,input').forEach(el=>el.addEventListener('change',()=>{
-    localStorage.setItem('breath478prefs',JSON.stringify({
-      cycles:els.cycles.value,sound:els.sound.checked,vibrate:els.vibrate.checked,wake:els.wake.checked
-    }));
-    updateUI();
+  function savePrefs(){
+    try{localStorage.setItem('breath478prefs',JSON.stringify({
+      cycles:els.cycles.value,sound:els.sound.checked,vibrate:els.vibrate.checked,wake:els.wake.checked,
+      durations:phases.map(p=>p.seconds)
+    }))}catch(e){}
+  }
+  function applyDurations(values){
+    if(started&&completed<total())return;
+    values.forEach((v,i)=>{phases[i].seconds=durationValue(v,i,phases[i].seconds);durationFields[i].value=phases[i].seconds});
+    reset();savePrefs();
+  }
+  durationFields.forEach(el=>el.addEventListener('change',()=>applyDurations(durationFields.map(field=>field.value))));
+  els.preset333.addEventListener('click',()=>applyDurations([3,3,3]));
+  els.preset478.addEventListener('click',()=>applyDurations([4,7,8]));
+  [els.cycles,els.sound,els.vibrate,els.wake].forEach(el=>el.addEventListener('change',()=>{
+    if(el===els.cycles&&!running)reset();
+    savePrefs();updateUI();
   }));
 
   const total=()=>Number(els.cycles.value);
@@ -189,7 +224,7 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
   function buzz(p=70){if(els.vibrate.checked&&navigator.vibrate)navigator.vibrate(p)}
   async function lockWake(){
     if(!els.wake.checked||!('wakeLock'in navigator))return;
-    try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>wakeLock=null)}catch(e){}
+    try{const lock=await navigator.wakeLock.request('screen');if(!running||wakeLock){await lock.release();return}wakeLock=lock;lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null})}catch(e){}
   }
   async function unlockWake(){if(wakeLock){try{await wakeLock.release()}catch(e){}wakeLock=null}}
 
@@ -247,7 +282,9 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
     let key='idle';
     if(completed>=total())key='done'; else if(started)key=phases[phaseIndex].key;
     const seq=frames[key],f=seq[frameIndex%seq.length];
-    els.bubble.innerHTML=f.txt+'<small>'+f.sub+'</small>';
+    const p=phases[phaseIndex];
+    const sub=key==='inhale'?p.seconds+'秒で吸う':key==='hold'?p.seconds+'秒そのまま':key==='exhale'?p.seconds+'秒で吐く':f.sub;
+    els.bubble.innerHTML=f.txt+'<small>'+sub+'</small>';
     setEyes(f.eyes);setMouth(f.m);setTail(f.t);
     els.catBody.setAttribute('transform','translate(0 '+f.y+') translate(130 143) scale('+f.b+' '+f.b+') translate(-130 -143)');
     els.catHead.setAttribute('transform','translate(0 '+(f.y-(f.b-1)*8)+')');
@@ -263,6 +300,9 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
   }
 
   function updateUI(){
+    const active=started&&completed<total();
+    [...durationFields,els.preset333,els.preset478,els.cycles].forEach(el=>el.disabled=active);
+    els.pattern.textContent=phases.map(p=>p.label+' '+p.seconds+'秒').join(' · ');
     if(completed>=total()){
       els.circle.className='circle done';els.phase.textContent='完了';els.seconds.textContent='✓';
       els.progress.textContent=total()+' / '+total()+' セット';els.start.textContent='もう一度';renderCat();return;
@@ -270,18 +310,20 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
     const p=phases[phaseIndex];
     els.circle.className='circle '+(started?p.key:'');
     els.phase.textContent=started?(running?p.label:p.label+'・一時停止'):'準備';
-    els.seconds.textContent=started?remaining:'4';
+    els.seconds.textContent=started?remaining:String(phases[0].seconds);
     els.progress.textContent=Number.isFinite(total())?(completed+' / '+total()+' セット'):('∞モード · '+completed+' セット');
     els.start.textContent=running?'一時停止':(started?'再開':'スタート');
     renderCat();
   }
 
   function advance(){
-    phaseIndex++;frameIndex=0;
-    if(phaseIndex>=phases.length){
-      phaseIndex=0;completed++;
-      if(completed>=total()){finish();return}
-    }
+    do{
+      phaseIndex++;frameIndex=0;
+      if(phaseIndex>=phases.length){
+        phaseIndex=0;completed++;
+        if(completed>=total()){finish();return}
+      }
+    }while(phases[phaseIndex].seconds===0);
     remaining=phases[phaseIndex].seconds;
     beep(phaseIndex===2?520:700,.12);buzz(90);updateUI();
   }
@@ -290,13 +332,13 @@ select{background:#1e293b;color:#fff;padding:0 12px}input[type=checkbox]{width:2
 
   async function start(){
     if(completed>=total())reset();
-    running=true;started=true;beep(760,.08);buzz(55);await lockWake();updateUI();
-    clearInterval(timer);timer=setInterval(tick,1000);
+    running=true;started=true;beep(760,.08);buzz(55);updateUI();
+    clearInterval(timer);timer=setInterval(tick,1000);lockWake();
   }
   function pause(){running=false;clearInterval(timer);timer=null;unlockWake();updateUI()}
   function finish(){running=false;clearInterval(timer);timer=null;beep(880,.24);buzz([110,80,160]);unlockWake();updateUI()}
   function reset(){
-    running=false;clearInterval(timer);timer=null;phaseIndex=0;remaining=4;completed=0;started=false;frameIndex=0;
+    running=false;clearInterval(timer);timer=null;phaseIndex=0;remaining=phases[0].seconds;completed=0;started=false;frameIndex=0;
     unlockWake();updateUI();
   }
 

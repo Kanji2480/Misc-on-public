@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="はりねずみ呼吸">
-<title>はりねずみの呼吸タイマー V8</title>
+<title>はりねずみの呼吸タイマー V9</title>
 <style>
 :root{--bg:#0f172a;--text:#f8fafc;--muted:#94a3b8;--blue:#60a5fa;--violet:#a78bfa;--green:#34d399;--gold:#fbbf24}
 *{box-sizing:border-box}
@@ -73,17 +73,30 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .setting-note{font-size:11px;color:var(--muted);text-align:center}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;padding:0 8px 4px}
 @media (max-height:760px){.animal-stage{width:min(100%,290px)}.circle{width:min(45vw,180px)}.settings{padding:10px}.settings .row{min-height:36px}.hint{font-size:10px}}
-#sprite{position:absolute;inset:0;background-image:url('hedgehog-row1.webp');background-size:300% 100%;background-position:100% 0;background-repeat:no-repeat}.animal-stage{aspect-ratio:3/2;background:#c5b39b}.motion-label{font-size:18px}</style>
+#sprite{position:absolute;inset:0;background-image:url('hedgehog-row1.webp');background-size:300% 100%;background-position:100% 0;background-repeat:no-repeat}.animal-stage{aspect-ratio:3/2;background:#c5b39b}.motion-label{font-size:18px}
+/* V9: native-size photo, legible text outside the photo, soft ambient light. */
+.card{padding:16px 12px 14px;background:linear-gradient(160deg,#203b30,#142820);border-color:#486153}
+.bubble{background:transparent;color:#f4f8ef;box-shadow:none;padding:4px 8px;font-size:19px}
+.animal-stage{width:100%;aspect-ratio:auto;display:grid;place-items:center;padding:14px 8px;margin:6px auto 0;overflow:visible;background:radial-gradient(ellipse at 50% 52%,#64745a 0%,#354c3b 48%,#20372c 80%);border-radius:18px}
+#sprite{position:relative;inset:auto;width:min(100%,256px);aspect-ratio:3/2;border-radius:15px;box-shadow:0 7px 22px #07150c99,0 0 0 1px #f4e8cc40;image-rendering:auto;filter:contrast(1.035) saturate(1.025)}
+.motion-label{position:static;inset:auto;margin:8px 0 0;padding:2px 4px;background:transparent;color:#f5f8f1;font-size:18px;line-height:1.5;font-weight:800}
+.breath-guide{margin-top:8px}.phase-track{margin-top:8px}
+.app:has(.circle.exhale) .animal-stage{background:radial-gradient(ellipse at center,#52765a,#253d30 65%,#20372c)}
+.app:has(.circle.hold) .animal-stage{background:radial-gradient(ellipse at center,#66607b,#3b3d4b 65%,#26332f)}
+.app:has(.circle.inhale) .animal-stage{background:radial-gradient(ellipse at center,#537b83,#304a50 65%,#20372c)}
+@media(max-height:760px){.animal-stage{padding:8px}.card{padding:10px 12px}.motion-label{margin-top:4px}}
+</style>
 </head>
 <body>
 <main class="app">
-  <div><h1>はりねずみの呼吸タイマー V8</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
+  <div><h1>はりねずみの呼吸タイマー V9</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
 
   <section class="card">
     <div id="bubble" class="bubble">いっしょに呼吸しよう<small>無理なく、ゆっくり</small></div>
     <div class="animal-stage" id="animalStage">
-      <div id="sprite" role="img" aria-label="赤ちゃんハリネズミ"></div><div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
+      <div id="sprite" role="img" aria-label="赤ちゃんハリネズミ"></div>
     </div>
+    <div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
     <div class="breath-guide" id="breathGuide" aria-hidden="true"><span id="directionCue">●</span><div class="body-meter"><span id="bodyMeter"></span></div><span id="guideText">準備</span></div>
     <div class="phase-track" aria-hidden="true"><span id="phaseFill"></span></div>
   </section>

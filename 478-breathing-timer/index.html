@@ -28,11 +28,16 @@ h1{font-size:clamp(24px,7vw,32px);margin:6px 0 0}.sub{font-size:13px;color:var(-
 .bubble small{display:block;font-size:11px;font-weight:700;color:#64748b;margin-top:2px}
 .animal-stage{position:relative;width:100%;aspect-ratio:260/198;margin:12px auto 0;overflow:hidden;border-radius:17px;background:#493a2b}
 .animal-stage img,.animal-stage canvas{width:100%;height:100%;display:block;object-fit:cover}
-.animal-stage canvas{position:absolute;inset:0}
+.animal-stage img{transform-origin:55% 83%}.animal-stage canvas{position:absolute;inset:0}
 .animal-stage canvas[hidden]{display:none}
 .breath-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #airflow,#airArrow{opacity:0;filter:drop-shadow(0 0 3px #90ffd1)}
 .motion-label{position:absolute;bottom:8px;left:10px;right:10px;padding:5px 8px;background:rgba(10,25,20,.78);color:#fff;border-radius:10px;font-size:13px;font-weight:700}
+.breath-guide{display:grid;grid-template-columns:42px 1fr 70px;align-items:center;gap:8px;margin:12px 5px 0;font-size:15px;font-weight:800;color:#d9fff0}
+#directionCue{font-size:28px;line-height:1}
+.body-meter{height:20px;background:#334155;border-radius:20px;overflow:hidden;display:flex;justify-content:center;align-items:center}
+.body-meter span{height:14px;width:60%;border-radius:20px;background:#34d399;display:block}
+.motion-label{font-size:17px}
 .phase-track{height:7px;margin:10px 3px 0;background:#334155;border-radius:10px;overflow:hidden}
 .phase-track span{display:block;width:0;height:100%;background:#34d399;border-radius:10px}
 .circle{position:relative;isolation:isolate}
@@ -81,14 +86,15 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
       <canvas id="animalCanvas" width="260" height="198" aria-hidden="true" hidden></canvas>
       <svg class="breath-overlay" viewBox="0 0 260 198" aria-hidden="true">
         <g id="airflow" fill="none" stroke="#d9fff0" stroke-linecap="round">
-          <path d="M204 126 Q225 115 248 120" stroke-width="1.9"/>
-          <path d="M207 133 Q231 132 254 139" stroke-width="1.4"/>
-          <path d="M209 119 Q231 105 250 107" stroke-width="1.1"/>
+          <path d="M204 126 Q225 115 248 120" stroke-width="3.5"/>
+          <path d="M207 133 Q231 132 254 139" stroke-width="2.8"/>
+          <path d="M209 119 Q231 105 250 107" stroke-width="2.2"/>
         </g>
-        <g id="airArrow" fill="none" stroke="#d9fff0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M238 114 L248 120 L237 126"/></g>
+        <g id="airArrow" fill="none" stroke="#d9fff0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M236 112 L248 120 L235 128"/></g>
       </svg>
       <div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
     </div>
+    <div class="breath-guide" id="breathGuide" aria-hidden="true"><span id="directionCue">●</span><div class="body-meter"><span id="bodyMeter"></span></div><span id="guideText">準備</span></div>
     <div class="phase-track" aria-hidden="true"><span id="phaseFill"></span></div>
   </section>
 
@@ -137,7 +143,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     start:$('startBtn'),reset:$('resetBtn'),cycles:$('cycles'),sound:$('sound'),
     vibrate:$('vibrate'),wake:$('wake'),bubble:$('bubble'),pattern:$('pattern'),
     inhaleSeconds:$('inhaleSeconds'),holdSeconds:$('holdSeconds'),exhaleSeconds:$('exhaleSeconds'),preset555:$('preset555'),preset478:$('preset478'),
-    hedgehog:$('hedgehog'),canvas:$('animalCanvas'),airflow:$('airflow'),airArrow:$('airArrow'),motionLabel:$('motionLabel'),phaseFill:$('phaseFill'),ringFill:$('ringFill')
+    hedgehog:$('hedgehog'),canvas:$('animalCanvas'),airflow:$('airflow'),airArrow:$('airArrow'),motionLabel:$('motionLabel'),phaseFill:$('phaseFill'),ringFill:$('ringFill'),directionCue:$('directionCue'),bodyMeter:$('bodyMeter'),guideText:$('guideText')
   };
 
   let timer=null,running=false,phaseIndex=0,remaining=5,completed=0,started=false,wakeLock=null;
@@ -202,13 +208,16 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   const now=()=>performance.now();
   const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
   function displacement(x,y,level){
-    const edge=Math.sin(Math.PI*x)*Math.sin(Math.PI*y);
-    const back=Math.exp(-(((x-.39)/.31)**2+((y-.34)/.29)**2));
-    const chest=Math.exp(-(((x-.58)/.30)**2+((y-.59)/.25)**2));
-    const head=Math.exp(-(((x-.76)/.19)**2+((y-.47)/.26)**2));
-    // Upward and outward when inhaling; stronger motion on the back than face.
-    return [x-level*edge*((x-.48)*.20*(back+chest*.6)+.025*head),
-            y+level*edge*(.16*back+.065*chest+.038*head)];
+    // Inverse pose map with a fixed paw line. The crest travels 17% of the
+    // photo height and the face 14%; horizontal body landmarks also move.
+    const full=(level+1)/2, crest=.20-.17*full,face=.60-.14*full,ground=.83;
+    const sy=y<crest?y-crest+.035:y<face?.035+(y-crest)*(.51-.035)/(face-crest):
+      y<ground?.51+(y-face)*(ground-.51)/(ground-face):y;
+    const weight=Math.min(1,Math.pow(Math.max(0,Math.sin(Math.PI*x)),.65)*1.35);
+    const center=.55,left=.24-.12*full,right=.85+.11*full;
+    const sx=x<left?x*.12/left:x<center?.12+(x-left)*(center-.12)/(center-left):
+      x<right?center+(x-center)*(.93-center)/(right-center):.93+(x-right)*.07/(1-right);
+    return [x+(sx-x)*Math.pow(Math.max(0,Math.sin(Math.PI*y)),.6),y+(sy-y)*weight];
   }
   function makeFrames(){
     try{
@@ -217,9 +226,9 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
       canvasCtx.drawImage(els.hedgehog,0,0,w,h);
       const src=canvasCtx.getImageData(0,0,w,h).data;
       const built=[];
-      for(let n=0;n<=16;n++){
+      for(let n=0;n<=24;n++){
         const off=document.createElement('canvas');off.width=w;off.height=h;
-        const ctx=off.getContext('2d'),out=ctx.createImageData(w,h),level=(n/16)*2-1;
+        const ctx=off.getContext('2d'),out=ctx.createImageData(w,h),level=(n/24)*2-1;
         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
           const [u,v]=displacement(x/(w-1),y/(h-1),level);
           const sx=clamp(u)*(w-1),sy=clamp(v)*(h-1),ix=Math.floor(sx),iy=Math.floor(sy);
@@ -239,7 +248,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   function renderAnimal(){
     const done=completed>=total(),active=started&&!done,p=phases[phaseIndex];
     const elapsed=active?clamp(1-phaseLeft/(p.seconds*1000)):0;
-    const smooth=elapsed*elapsed*(3-2*elapsed);
+    const smooth=elapsed; // Visible motion starts immediately, at a steady breathing pace.
     const fullness=!active?.5:p.key==='exhale'?1-smooth:p.key==='inhale'?smooth:0;
     const color=p.key==='exhale'?'#34d399':p.key==='hold'?'#a78bfa':'#60a5fa';
     els.bubble.textContent=done?'おつかれさま':active?p.label+' · '+p.seconds+'秒':'いっしょに呼吸しよう';
@@ -247,17 +256,22 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     els.phaseFill.style.width=(elapsed*100)+'%';els.phaseFill.style.background=color;
     els.ringFill.setAttribute('stroke-dasharray',(active?(1-elapsed)*100:0)+' 100');
     const movement=reduced()?.5:fullness;
+    els.directionCue.textContent=!active?'●':p.key==='exhale'?'↓':p.key==='inhale'?'↑':'Ⅱ';
+    els.guideText.textContent=!active?'準備':p.key==='exhale'?'縮む':p.key==='inhale'?'膨らむ':'静止';
+    els.bodyMeter.style.width=(30+fullness*70)+'%';
+    els.bodyMeter.style.background=color;
+    els.directionCue.style.color=color;
     if(frames.length&&canvasCtx){
-      const n=movement*16,lo=Math.floor(n),hi=Math.min(16,lo+1);
+      const n=movement*24,lo=Math.floor(n),hi=Math.min(24,lo+1);
       canvasCtx.globalAlpha=1;canvasCtx.drawImage(frames[lo],0,0);
       if(hi!==lo){canvasCtx.globalAlpha=n-lo;canvasCtx.drawImage(frames[hi],0,0);canvasCtx.globalAlpha=1}
     }else{
-      els.hedgehog.style.transform=reduced()?'none':'scale('+(1.01+movement*.13)+')';
+      els.hedgehog.style.transform=reduced()?'none':'scaleX('+(0.86+movement*.14)+') scaleY('+(0.75+movement*.25)+')';
     }
     const flow=active&&running&&p.key!=='hold'&&!reduced();
-    const opacity=flow?Math.sin(Math.PI*elapsed)*.9:0;
+    const opacity=flow?.55+Math.sin(Math.PI*elapsed)*.45:0;
     els.airflow.style.opacity=String(opacity);els.airArrow.style.opacity=String(opacity);
-    els.airflow.setAttribute('transform','translate('+(flow?(p.key==='exhale'?elapsed*7:(1-elapsed)*7):0)+' 0)');
+    els.airflow.setAttribute('transform','translate('+(flow?(p.key==='exhale'?elapsed*12:(1-elapsed)*12):0)+' 0)');
     els.airArrow.setAttribute('transform',p.key==='inhale'?'translate(458 0) scale(-1 1)':'');
   }
 

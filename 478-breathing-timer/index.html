@@ -26,9 +26,20 @@ h1{font-size:clamp(24px,7vw,32px);margin:6px 0 0}.sub{font-size:13px;color:var(-
 .card{padding:12px 10px 16px;overflow:hidden}
 .bubble{display:inline-block;background:#fff;color:#1f2937;border-radius:999px;padding:8px 15px;font-size:18px;font-weight:850;box-shadow:0 7px 20px rgba(0,0,0,.18)}
 .bubble small{display:block;font-size:11px;font-weight:700;color:#64748b;margin-top:2px}
-.animal-stage{width:100%;aspect-ratio:260/198;margin:12px auto 0;overflow:hidden;border-radius:17px;background:#493a2b}
-.animal-stage img{width:100%;height:100%;display:block;object-fit:cover;transform-origin:56% 68%;transform:scale(1.035)}
-@media(prefers-reduced-motion:reduce){.animal-stage img{transform:none!important}.circle{transition:none!important}}
+.animal-stage{position:relative;width:100%;aspect-ratio:260/198;margin:12px auto 0;overflow:hidden;border-radius:17px;background:#493a2b}
+.animal-stage img,.animal-stage canvas{width:100%;height:100%;display:block;object-fit:cover}
+.animal-stage canvas{position:absolute;inset:0}
+.animal-stage canvas[hidden]{display:none}
+.breath-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#airflow,#airArrow{opacity:0;filter:drop-shadow(0 0 3px #90ffd1)}
+.motion-label{position:absolute;bottom:8px;left:10px;right:10px;padding:5px 8px;background:rgba(10,25,20,.78);color:#fff;border-radius:10px;font-size:13px;font-weight:700}
+.phase-track{height:7px;margin:10px 3px 0;background:#334155;border-radius:10px;overflow:hidden}
+.phase-track span{display:block;width:0;height:100%;background:#34d399;border-radius:10px}
+.circle{position:relative;isolation:isolate}
+.timer-ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#d9f4e5}
+.timer-face{position:relative;z-index:1}
+.circle.exhale .timer-ring{color:var(--green)}.circle.hold .timer-ring{color:var(--violet)}.circle.inhale .timer-ring{color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.circle{transition:none!important;transform:none!important}.breath-overlay{display:none}}
 .timer-wrap{display:grid;place-items:center;margin-top:-2px}
 .circle{
   width:min(56vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
@@ -61,16 +72,30 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 </head>
 <body>
 <main class="app">
-  <div><h1>はりねずみの呼吸タイマー</h1><div class="sub" id="pattern">吐く 8秒 · 止める 7秒 · 吸う 4秒</div></div>
+  <div><h1>はりねずみの呼吸タイマー</h1><div class="sub" id="pattern">吐く 5秒 · 止める 5秒 · 吸う 5秒</div></div>
 
   <section class="card">
     <div id="bubble" class="bubble">いっしょに呼吸しよう<small>無理なく、ゆっくり</small></div>
-    <div class="animal-stage"><img id="hedgehog" src="hedgehog.webp" alt="毛布でくつろぐ赤ちゃんハリネズミ" width="260" height="198"></div>
+    <div class="animal-stage" id="animalStage">
+      <img id="hedgehog" src="hedgehog.webp" alt="毛布でくつろぐ赤ちゃんハリネズミ" width="260" height="198">
+      <canvas id="animalCanvas" width="260" height="198" aria-hidden="true" hidden></canvas>
+      <svg class="breath-overlay" viewBox="0 0 260 198" aria-hidden="true">
+        <g id="airflow" fill="none" stroke="#d9fff0" stroke-linecap="round">
+          <path d="M204 126 Q225 115 248 120" stroke-width="1.9"/>
+          <path d="M207 133 Q231 132 254 139" stroke-width="1.4"/>
+          <path d="M209 119 Q231 105 250 107" stroke-width="1.1"/>
+        </g>
+        <g id="airArrow" fill="none" stroke="#d9fff0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M238 114 L248 120 L237 126"/></g>
+      </svg>
+      <div id="motionLabel" class="motion-label">呼吸を始めましょう</div>
+    </div>
+    <div class="phase-track" aria-hidden="true"><span id="phaseFill"></span></div>
   </section>
 
   <section class="timer-wrap">
     <div id="circle" class="circle">
-      <div><div id="phase" class="phase">準備</div><div id="seconds" class="seconds">8</div></div>
+      <svg class="timer-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle id="ringFill" cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/></svg>
+      <div class="timer-face"><div id="phase" class="phase">準備</div><div id="seconds" class="seconds">5</div></div>
     </div>
   </section>
 
@@ -83,11 +108,11 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 
   <section class="settings">
     <div class="durations">
-      <label for="exhaleSeconds">吐く（秒）<input id="exhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="8"></label>
-      <label for="holdSeconds">止める（秒）<input id="holdSeconds" type="number" min="0" max="60" step="1" inputmode="numeric" value="7"></label>
-      <label for="inhaleSeconds">吸う（秒）<input id="inhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="4"></label>
+      <label for="exhaleSeconds">吐く（秒）<input id="exhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="5"></label>
+      <label for="holdSeconds">止める（秒）<input id="holdSeconds" type="number" min="0" max="60" step="1" inputmode="numeric" value="5"></label>
+      <label for="inhaleSeconds">吸う（秒）<input id="inhaleSeconds" type="number" min="1" max="60" step="1" inputmode="numeric" value="5"></label>
     </div>
-    <div class="presets"><button id="preset333" type="button">3-3-3</button><button id="preset478" type="button">8-7-4（旧4-7-8）</button></div>
+    <div class="presets"><button id="preset555" type="button">5-5-5</button><button id="preset478" type="button">8-7-4（旧4-7-8）</button></div>
     <div class="setting-note">止めるを0秒にすると息止めなし。変更する場合はストップしてから設定してください。</div>
     <div class="row"><label for="cycles">セット数</label><select id="cycles"><option value="2">2回</option><option value="4" selected>4回</option><option value="6">6回</option><option value="8">8回</option><option value="Infinity">∞ ストップまで</option></select></div>
     <div class="row"><label for="sound">切り替え音</label><input id="sound" type="checkbox" checked></div>
@@ -101,9 +126,9 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 <script>
 (() => {
   const phases=[
-    {key:'exhale',label:'吐く',seconds:8},
-    {key:'hold',label:'止める',seconds:7},
-    {key:'inhale',label:'吸う',seconds:4}
+    {key:'exhale',label:'吐く',seconds:5},
+    {key:'hold',label:'止める',seconds:5},
+    {key:'inhale',label:'吸う',seconds:5}
   ];
 
   const $=id=>document.getElementById(id);
@@ -111,12 +136,12 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     circle:$('circle'),phase:$('phase'),seconds:$('seconds'),progress:$('progress'),
     start:$('startBtn'),reset:$('resetBtn'),cycles:$('cycles'),sound:$('sound'),
     vibrate:$('vibrate'),wake:$('wake'),bubble:$('bubble'),pattern:$('pattern'),
-    inhaleSeconds:$('inhaleSeconds'),holdSeconds:$('holdSeconds'),exhaleSeconds:$('exhaleSeconds'),preset333:$('preset333'),preset478:$('preset478'),
-    hedgehog:$('hedgehog')
+    inhaleSeconds:$('inhaleSeconds'),holdSeconds:$('holdSeconds'),exhaleSeconds:$('exhaleSeconds'),preset555:$('preset555'),preset478:$('preset478'),
+    hedgehog:$('hedgehog'),canvas:$('animalCanvas'),airflow:$('airflow'),airArrow:$('airArrow'),motionLabel:$('motionLabel'),phaseFill:$('phaseFill'),ringFill:$('ringFill')
   };
 
-  let timer=null,running=false,phaseIndex=0,remaining=8,completed=0,started=false,wakeLock=null;
-  let lastPhaseToken=null,animalAnimation=null;
+  let timer=null,running=false,phaseIndex=0,remaining=5,completed=0,started=false,wakeLock=null;
+  let phaseLeft=5000,deadline=0; let frames=[],canvasCtx=null;
 
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem('breath478prefs')||'{}')||{}}catch(e){}
@@ -126,7 +151,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     const n=Number(raw);return Number.isFinite(n)?Math.max(i===1?0:1,Math.min(60,Math.round(n))):fallback;
   }
   durationFields.forEach((el,i)=>{phases[i].seconds=durationValue(prefs.durations?.[2-i],i,phases[i].seconds);el.value=phases[i].seconds});
-  remaining=phases[0].seconds;
+  remaining=phases[0].seconds;phaseLeft=remaining*1000;
   ['cycles','sound','vibrate','wake'].forEach(k=>{
     if(prefs[k]!==undefined){
       if(els[k].type==='checkbox')els[k].checked=prefs[k]; else els[k].value=prefs[k];
@@ -145,7 +170,7 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     reset();savePrefs();
   }
   durationFields.forEach(el=>el.addEventListener('change',()=>applyDurations(durationFields.map(field=>field.value))));
-  els.preset333.addEventListener('click',()=>applyDurations([3,3,3]));
+  els.preset555.addEventListener('click',()=>applyDurations([5,5,5]));
   els.preset478.addEventListener('click',()=>applyDurations([8,7,4]));
   [els.cycles,els.sound,els.vibrate,els.wake].forEach(el=>el.addEventListener('change',()=>{
     if(el===els.cycles&&!running)reset();
@@ -171,32 +196,74 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   }
   async function unlockWake(){if(wakeLock){try{await wakeLock.release()}catch(e){}wakeLock=null}}
 
+  // Photo-based local deformation: background edges and paws stay anchored,
+  // the spiny back, chest and head move by different amounts.
+  const reduced=()=>Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const now=()=>performance.now();
+  const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
+  function displacement(x,y,level){
+    const edge=Math.sin(Math.PI*x)*Math.sin(Math.PI*y);
+    const back=Math.exp(-(((x-.39)/.31)**2+((y-.34)/.29)**2));
+    const chest=Math.exp(-(((x-.58)/.30)**2+((y-.59)/.25)**2));
+    const head=Math.exp(-(((x-.76)/.19)**2+((y-.47)/.26)**2));
+    // Upward and outward when inhaling; stronger motion on the back than face.
+    return [x-level*edge*((x-.48)*.20*(back+chest*.6)+.025*head),
+            y+level*edge*(.16*back+.065*chest+.038*head)];
+  }
+  function makeFrames(){
+    try{
+      const c=els.canvas,w=c.width,h=c.height;canvasCtx=c.getContext('2d');
+      if(!canvasCtx||!els.hedgehog.naturalWidth)return;
+      canvasCtx.drawImage(els.hedgehog,0,0,w,h);
+      const src=canvasCtx.getImageData(0,0,w,h).data;
+      const built=[];
+      for(let n=0;n<=16;n++){
+        const off=document.createElement('canvas');off.width=w;off.height=h;
+        const ctx=off.getContext('2d'),out=ctx.createImageData(w,h),level=(n/16)*2-1;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const [u,v]=displacement(x/(w-1),y/(h-1),level);
+          const sx=clamp(u)*(w-1),sy=clamp(v)*(h-1),ix=Math.floor(sx),iy=Math.floor(sy);
+          const fx=sx-ix,fy=sy-iy,jx=Math.min(w-1,ix+1),jy=Math.min(h-1,iy+1),dst=(y*w+x)*4;
+          for(let k=0;k<3;k++){
+            out.data[dst+k]=(src[(iy*w+ix)*4+k]*(1-fx)+src[(iy*w+jx)*4+k]*fx)*(1-fy)+(src[(jy*w+ix)*4+k]*(1-fx)+src[(jy*w+jx)*4+k]*fx)*fy;
+          }out.data[dst+3]=255;
+        }
+        ctx.putImageData(out,0,0);built.push(off);
+      }
+      frames=built;els.canvas.hidden=false;renderAnimal();
+    }catch(e){frames=[];els.canvas.hidden=true}
+  }
+  if(els.hedgehog.complete&&els.hedgehog.naturalWidth)makeFrames();
+  else els.hedgehog.addEventListener('load',makeFrames,{once:true});
+
   function renderAnimal(){
     const done=completed>=total(),active=started&&!done,p=phases[phaseIndex];
-    const token=active?completed+':'+phaseIndex:done?'done':'idle';
-    const caption=done?'おつかれさま':active?({'exhale':'ふー','hold':'そのまま','inhale':'すー'}[p.key]):'いっしょに呼吸しよう';
-    const detail=active?p.label+' '+p.seconds+'秒':'無理なく、ゆっくり';
-    els.bubble.textContent=caption+' · '+detail;
-    if(token!==lastPhaseToken){
-      if(animalAnimation)animalAnimation.cancel();
-      animalAnimation=null;lastPhaseToken=token;
-      const from=!active?1.035:p.key==='exhale'?1.07:1.015;
-      const to=!active?1.035:p.key==='inhale'?1.07:1.015;
-      els.hedgehog.style.transform='scale('+from+')';
-      if(active&&from!==to&&typeof els.hedgehog.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-        animalAnimation=els.hedgehog.animate([{transform:'scale('+from+')'},{transform:'scale('+to+')'}],{duration:p.seconds*1000,easing:'linear',fill:'both'});
-        animalAnimation.currentTime=(p.seconds-remaining)*1000;
-      }
+    const elapsed=active?clamp(1-phaseLeft/(p.seconds*1000)):0;
+    const smooth=elapsed*elapsed*(3-2*elapsed);
+    const fullness=!active?.5:p.key==='exhale'?1-smooth:p.key==='inhale'?smooth:0;
+    const color=p.key==='exhale'?'#34d399':p.key==='hold'?'#a78bfa':'#60a5fa';
+    els.bubble.textContent=done?'おつかれさま':active?p.label+' · '+p.seconds+'秒':'いっしょに呼吸しよう';
+    els.motionLabel.textContent=done?'完了':!active?'呼吸を始めましょう':!running?'一時停止中':p.key==='exhale'?'ふー… ゆっくり吐く':p.key==='hold'?'そのまま静かに止める':'すー… ゆっくり吸う';
+    els.phaseFill.style.width=(elapsed*100)+'%';els.phaseFill.style.background=color;
+    els.ringFill.setAttribute('stroke-dasharray',(active?(1-elapsed)*100:0)+' 100');
+    const movement=reduced()?.5:fullness;
+    if(frames.length&&canvasCtx){
+      const n=movement*16,lo=Math.floor(n),hi=Math.min(16,lo+1);
+      canvasCtx.globalAlpha=1;canvasCtx.drawImage(frames[lo],0,0);
+      if(hi!==lo){canvasCtx.globalAlpha=n-lo;canvasCtx.drawImage(frames[hi],0,0);canvasCtx.globalAlpha=1}
+    }else{
+      els.hedgehog.style.transform=reduced()?'none':'scale('+(1.01+movement*.13)+')';
     }
-    if(animalAnimation){
-      if(running&&animalAnimation.playState==='paused')animalAnimation.play();
-      else if(!running&&animalAnimation.playState==='running')animalAnimation.pause();
-    }
+    const flow=active&&running&&p.key!=='hold'&&!reduced();
+    const opacity=flow?Math.sin(Math.PI*elapsed)*.9:0;
+    els.airflow.style.opacity=String(opacity);els.airArrow.style.opacity=String(opacity);
+    els.airflow.setAttribute('transform','translate('+(flow?(p.key==='exhale'?elapsed*7:(1-elapsed)*7):0)+' 0)');
+    els.airArrow.setAttribute('transform',p.key==='inhale'?'translate(458 0) scale(-1 1)':'');
   }
 
   function updateUI(){
     const active=started&&completed<total();
-    [...durationFields,els.preset333,els.preset478,els.cycles].forEach(el=>el.disabled=active);
+    [...durationFields,els.preset555,els.preset478,els.cycles].forEach(el=>el.disabled=active);
     els.pattern.textContent=phases.map(p=>p.label+' '+p.seconds+'秒').join(' · ');
     if(completed>=total()){
       els.circle.className='circle done';els.phase.textContent='完了';els.seconds.textContent='✓';
@@ -219,21 +286,21 @@ button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
         if(completed>=total()){finish();return}
       }
     }while(phases[phaseIndex].seconds===0);
-    remaining=phases[phaseIndex].seconds;
+    remaining=phases[phaseIndex].seconds;phaseLeft=remaining*1000;deadline=now()+phaseLeft;
     beep(phases[phaseIndex].key==='exhale'?520:700,.12);buzz(90);updateUI();
   }
 
-  function tick(){remaining--;if(remaining<=0)advance();else updateUI()}
+  function tick(){if(!running)return;phaseLeft=Math.max(0,deadline-now());const next=Math.ceil(phaseLeft/1000);if(next<=0){advance();return}if(next!==remaining){remaining=next;updateUI()}else renderAnimal()}
 
   async function start(){
     if(completed>=total())reset();
-    running=true;started=true;beep(760,.08);buzz(55);updateUI();
-    clearInterval(timer);timer=setInterval(tick,1000);lockWake();
+    running=true;started=true;deadline=now()+phaseLeft;beep(760,.08);buzz(55);updateUI();
+    clearInterval(timer);timer=setInterval(tick,50);lockWake();
   }
-  function pause(){running=false;clearInterval(timer);timer=null;unlockWake();updateUI()}
+  function pause(){if(running){phaseLeft=Math.max(0,deadline-now());if(phaseLeft===0){advance();if(!running)return}remaining=Math.ceil(phaseLeft/1000)}running=false;clearInterval(timer);timer=null;unlockWake();updateUI()}
   function finish(){running=false;clearInterval(timer);timer=null;beep(880,.24);buzz([110,80,160]);unlockWake();updateUI()}
   function reset(){
-    running=false;clearInterval(timer);timer=null;phaseIndex=0;remaining=phases[0].seconds;completed=0;started=false;
+    running=false;clearInterval(timer);timer=null;phaseIndex=0;remaining=phases[0].seconds;phaseLeft=remaining*1000;completed=0;started=false;
     unlockWake();updateUI();
   }
 
